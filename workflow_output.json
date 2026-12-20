@@ -1,0 +1,10 @@
+[
+  {
+    "id": "austria_1980",
+    "question": "What was the average temperature in Austria in 1980? Please provide the answer in degrees Celsius.",
+    "answer": "The average temperature in Austria in 1980 was 6.80 degrees Celsius.",
+    "generated_answer": "The average temperature in Austria in 1980 was **6.8°C**, based on 3 temperature records available for that year. This represents the mean across those stations. The full range for the year spanned from a minimum of 4.77°C to a maximum of 7.99°C.",
+    "intermediate_steps": [],
+    "expected_intermediate_steps": []
+  }
+]
