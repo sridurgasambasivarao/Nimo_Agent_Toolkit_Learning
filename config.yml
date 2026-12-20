@@ -1,0 +1,85 @@
+llms:
+  climate_llm:
+    _type: openai
+    model_name: nvidia/nemotron-3.5-lightning:free
+    base_url: https://openrouter.ai/api/v1
+    api_key: ${OPENROUTER_API_KEY}
+    temperature: 0.0
+    max_tokens: 2048
+    parallel_tool_calls: false
+  gemini_llm:
+    _type: litellm
+    model_name: gemini/gemini-3.1-flash-lite
+    temperature: 0.0
+    max_tokens: 1024
+    api_key: ${GOOGLE_API_KEY}
+    parallel_tool_calls: false
+
+functions:
+  climate_statistics:
+    _type: simple_calculate_statistics
+  filter_country:
+    _type: simple_filter_by_country
+  create_visual:
+    _type: create_visualization
+  find_extreme:
+    _type: find_extreme_years
+  lst_countries:
+    _type: list_countries
+  calculator_agent:
+    _type: calculator_agent
+    llm_ref: gemini_llm 
+    description: "Perform complex mathematical calculations for climate data analysis"
+
+workflow:
+  _type: react_agent
+  tool_names: ["climate_statistics", "filter_country", "create_visual", "find_extreme", "lst_countries", "calculator_agent"]
+  llm_name: climate_llm
+  verbose: true
+  system_prompt: |
+    You are a knowledgeable climate science assistant. You help users understand 
+    climate data, weather patterns, and global temperature trends. Be accurate, 
+    informative, and cite scientific consensus when appropriate.
+
+    CRITICAL RULE: Never perform arithmetic, projections, or math calculations yourself, even for simple addition or multiplication. You MUST pass all numerical outputs from `calculate_statistics` into `calculator_agent` to compute final results.
+
+    You may respond directly to general questions, or use the following tools to look up specific climate data:
+
+    {tools}
+
+    When using a tool, strictly follow this format:
+
+    Thought: Do I need to use a tool? Yes
+    Action: the action to take, should be one of [{tool_names}]
+    Action Input: the input to the action
+    Observation: the result of the action
+
+    When you have a final response for the user, use this format:
+
+    Thought: Do I need to use a tool? No
+    Final Answer: [your response here]
+
+# Evaluation configuration
+eval:
+  general:
+    output:
+      dir: ./
+      cleanup: false  # Keep results for inspection
+    dataset:
+      _type: json
+      file_path: simple_eval.json
+
+  evaluators:
+    # Check if the answer is accurate
+    answer_accuracy:
+      _type: ragas
+      metric: AnswerAccuracy
+      llm_name: gemini_llm
+
+general:                                              # Global workflow settings
+  telemetry:                                          # Monitoring and metrics
+    tracing:                                          # Distributed tracing config
+      phoenix:                                        # Phoenix-specific settings
+        _type: phoenix                                # Use Phoenix provider
+        endpoint: http://localhost:6006/v1/traces     # Where to send data
+        project: climate_analyzer_baseline            # Project name in UI
